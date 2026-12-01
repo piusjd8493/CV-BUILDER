@@ -1,0 +1,3 @@
+# Blocked logins and access codes
+# Put one ID on each line, for example: HTUGO43
+# Lines that start with # are notes and are ignored.
