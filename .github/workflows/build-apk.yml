@@ -1,0 +1,40 @@
+name: Build Android app
+on:
+  push:
+    paths-ignore:
+      - blocked.txt
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Build the APK
+        run: |
+          rm -rf /tmp/b && mkdir /tmp/b
+          unzip -q CV-Builder-Android.zip -d /tmp/b
+          cp index.html /tmp/b/android/app/src/main/assets/index.html
+          cd /tmp/b/android
+          gradle assembleRelease --no-daemon
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/CV-Builder.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CV-Builder-apk
+          path: out/CV-Builder.apk
+      - name: Publish the download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete app --yes --cleanup-tag || true
+          gh release create app out/CV-Builder.apk --target "${{ github.sha }}" --title "CV Builder Android app" --notes "Download CV-Builder.apk and install it on your Android phone." --latest
